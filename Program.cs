@@ -1,0 +1,62 @@
+﻿// ===== 1. LOAD THE LEVEL =====
+// Read the level file into an array of strings, one string per line of the file.
+// Like PHP's file('Levels/level1.txt', FILE_IGNORE_NEW_LINES).
+// The path is relative to bin/Debug/net10.0/, which is why the .csproj copies the file there.
+string[] lines = File.ReadAllLines("Levels/level1.txt");
+
+
+// ===== 2. FIND THE CAT'S START POSITION =====
+// These hold the RESULT of the search. They're declared out here (not inside the loops)
+// so they still exist after the loops finish (scope).
+int catX = 0; // column (left to right)
+int catY = 0; // row (top to bottom)
+
+// Check every square of the map: the outer loop goes down the rows (y),
+// the inner loop goes across the characters in that row (x).
+for (int y = 0; y < lines.Length; y++)
+{
+    for (int x = 0; x < lines[y].Length; x++)
+    {
+       // lines[y] is one row (a string); lines[y][x] is one character in it (a char).
+       // A char uses single quotes: '&'. A string would be double quotes: "&".
+       if (lines[y][x] == '&')
+       {
+           // Found the start marker: remember where it is.
+           catX = x;
+           catY = y;
+       }
+    }
+}
+
+
+// ===== 3. REMOVE THE MARKER FROM THE MAP =====
+// The '&' in the file only marks where the cat STARTS. We replace it with floor (' ')
+// so the map is just walls/items, and we draw the cat separately on top (step 5).
+// Strings can't be edited in place (they're immutable), so .Replace() makes a NEW
+// string and we put it back into the array at the cat's row.
+lines[catY] = lines[catY].Replace('&', ' ');
+
+
+// ===== 4. DRAW THE MAP =====
+// Print each row of the map on its own line.
+foreach (string line in lines)
+{
+    Console.WriteLine(line);
+}
+
+
+// ===== 5. DRAW THE CAT =====
+// Move the text cursor to the cat's position. Careful: it's (x, y),
+// the opposite order from lines[y][x].
+Console.SetCursorPosition(catX, catY);
+Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
+Console.Write('&');                            // Write (not WriteLine) = no line break after it
+Console.ResetColor();                          // back to the normal colour
+
+
+// ===== 6. DEBUG INFO =====
+// Move the cursor below the map so this text doesn't print on top of it.
+// lines.Length = number of rows, so this is the first row under the map.
+// This is like a dump() in Laravel; we'll delete it once movement works.
+Console.SetCursorPosition(0, lines.Length);
+Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text

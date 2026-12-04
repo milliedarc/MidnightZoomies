@@ -1,0 +1,13 @@
+# .NET build output
+bin/
+obj/
+
+# Editor / OS files
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+
+# Personal notes for Claude
+CLAUDE.md
