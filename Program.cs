@@ -18,11 +18,13 @@ lines[catY] = lines[catY].Replace('&', ' ');
 Console.Clear(); // clear the console once, before the loop
 Console.CursorVisible = false; // hide the text cursor so it doesn't flicker on top of the cat
 
+int score = 0;
+
 while (true)
 {
     DrawMap(lines);
     DrawCat(catX, catY);
-    DrawStatus(catX, catY, lines.Length); // lines.Length = number of rows, so the status goes just under the map
+    DrawStatus(catX, catY, lines.Length, score); // lines.Length = number of rows, so the status goes just under the map
 
     ConsoleKeyInfo keyInfo = Console.ReadKey(true); // wait for the player to press a key; true = don't show the key in the console
 
@@ -41,6 +43,12 @@ while (true)
     {
         catY = newY;
         catX = newX;
+
+        if (targetTile == 'v' || targetTile == 'b')
+        {
+            score++;
+            ClearTile(lines, newX, newY); // remove the item from the map
+        }
     }
 }
 
@@ -94,16 +102,24 @@ static void DrawCat(int catX, int catY)
 
 // The line under the map. For now it shows the cat's position (debug info);
 // in Milestone 2 it will show the score and noise meter.
-static void DrawStatus(int catX, int catY, int row)
+static void DrawStatus(int catX, int catY, int row, int score)
 {
     Console.SetCursorPosition(0, row); // move below the map so we don't print on top of it
-    Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
+    Console.WriteLine($"Cat position: ({catX}, {catY}) | Score: {score}"); // $"..." lets you put {variables} inside the text
 }
 
 // Can the cat step onto this tile? (Named positively so `if (IsWalkable(...))` reads naturally.)
 static bool IsWalkable(char tile)
 {
-    return tile != '#';
+    return tile switch
+    {
+        '#' => false, // wall
+        'v' => true, // vase
+        'b' => true, // book
+        ' ' => true,  // floor
+        'z' => true,  // sleeping human
+        _ => false,   // anything else (shouldn't happen)
+    };
 }
 
 static (int DX, int DY) GetDirection(ConsoleKey key)
@@ -116,4 +132,12 @@ static (int DX, int DY) GetDirection(ConsoleKey key)
         ConsoleKey.D or ConsoleKey.RightArrow => (1, 0),
         _ => (0, 0),
     };
+}
+
+static void ClearTile(string[] lines, int x, int y)
+{
+    string row = lines[y];
+    char[] chars = row.ToCharArray();
+    chars[x] = ' '; // replace the character at (x, y) with a space
+    lines[y] = new string(chars); // convert the char array back to a string and put it back in the array
 }
