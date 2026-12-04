@@ -17,9 +17,10 @@ for (int y = 0; y < lines.Length; y++)
 {
     for (int x = 0; x < lines[y].Length; x++)
     {
+        char tile = lines[y][x];
         // lines[y] is one row (a string); lines[y][x] is one character in it (a char).
         // A char uses single quotes: '&'. A string would be double quotes: "&".
-        if (lines[y][x] == '&')
+        if (tile == '&')
         {
             // Found the start marker: remember where it is.
             catX = x;
@@ -39,32 +40,11 @@ lines[catY] = lines[catY].Replace('&', ' ');
 Console.Clear(); // clear the console so we can draw the map fresh
 Console.CursorVisible = false; // hide the text cursor so it doesn't flicker on top of the cat
 
-while (true) 
+while (true)
 {
-    Console.SetCursorPosition(0, 0); // move the cursor to the top-left corner so we draw over the old map
-    // ===== 4. DRAW THE MAP =====
-    // Print each row of the map on its own line.
-    foreach (string line in lines)
-    {
-        Console.WriteLine(line);
-    }
-
-
-    // ===== 5. DRAW THE CAT =====
-    // Move the text cursor to the cat's position. Careful: it's (x, y),
-    // the opposite order from lines[y][x].
-    Console.SetCursorPosition(catX, catY);
-    Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
-    Console.Write('&');                            // Write (not WriteLine) = no line break after it
-    Console.ResetColor();                          // back to the normal colour
-
-
-    // ===== 6. DEBUG INFO =====
-    // Move the cursor below the map so this text doesn't print on top of it.
-    // lines.Length = number of rows, so this is the first row under the map.
-    // This is like a dump() in Laravel; we'll delete it once movement works.
-    Console.SetCursorPosition(0, lines.Length);
-    Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
+    DrawMap(lines);
+    DrawCat(catX, catY);
+    DrawStatus(catX, catY, lines.Length); // lines.Length = number of rows, so the status goes just under the map
 
     ConsoleKeyInfo keyInfo = Console.ReadKey(true); // wait for the player to press a key; true = don't show the key in the console
 
@@ -95,9 +75,43 @@ while (true)
         case ConsoleKey.Escape: // Escape = quit
             return; // exit the Main() method, which ends the program
     }
-    if (lines[newY][newX] != '#')
+
+    char targetTile = lines[newY][newX]; // what is in the square the cat is trying to move into?
+
+    if (IsWalkable(targetTile))
     {
         catY = newY;
         catX = newX;
     }
+}
+
+static void DrawMap(string[] lines)
+{
+    Console.SetCursorPosition(0, 0); // move the cursor to the top-left corner so we draw over the old map
+
+    foreach (string line in lines)
+    {
+        Console.WriteLine(line);
+    }
+}
+
+static void DrawCat(int catX, int catY)
+{
+    Console.SetCursorPosition(catX, catY);
+    Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
+    Console.Write('&');                            // Write (not WriteLine) = no line break after it
+    Console.ResetColor();                          // back to the normal colour
+}
+
+// The line under the map. For now it shows the cat's position (debug info);
+// in Milestone 2 it will show the score and noise meter.
+static void DrawStatus(int catX, int catY, int row)
+{
+    Console.SetCursorPosition(0, row); // move below the map so we don't print on top of it
+    Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
+}
+
+static bool IsWalkable(char tile)
+{
+    return tile != '#';
 }
