@@ -17,14 +17,14 @@ for (int y = 0; y < lines.Length; y++)
 {
     for (int x = 0; x < lines[y].Length; x++)
     {
-       // lines[y] is one row (a string); lines[y][x] is one character in it (a char).
-       // A char uses single quotes: '&'. A string would be double quotes: "&".
-       if (lines[y][x] == '&')
-       {
-           // Found the start marker: remember where it is.
-           catX = x;
-           catY = y;
-       }
+        // lines[y] is one row (a string); lines[y][x] is one character in it (a char).
+        // A char uses single quotes: '&'. A string would be double quotes: "&".
+        if (lines[y][x] == '&')
+        {
+            // Found the start marker: remember where it is.
+            catX = x;
+            catY = y;
+        }
     }
 }
 
@@ -36,27 +36,68 @@ for (int y = 0; y < lines.Length; y++)
 // string and we put it back into the array at the cat's row.
 lines[catY] = lines[catY].Replace('&', ' ');
 
+Console.Clear(); // clear the console so we can draw the map fresh
+Console.CursorVisible = false; // hide the text cursor so it doesn't flicker on top of the cat
 
-// ===== 4. DRAW THE MAP =====
-// Print each row of the map on its own line.
-foreach (string line in lines)
+while (true) 
 {
-    Console.WriteLine(line);
+    Console.SetCursorPosition(0, 0); // move the cursor to the top-left corner so we draw over the old map
+    // ===== 4. DRAW THE MAP =====
+    // Print each row of the map on its own line.
+    foreach (string line in lines)
+    {
+        Console.WriteLine(line);
+    }
+
+
+    // ===== 5. DRAW THE CAT =====
+    // Move the text cursor to the cat's position. Careful: it's (x, y),
+    // the opposite order from lines[y][x].
+    Console.SetCursorPosition(catX, catY);
+    Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
+    Console.Write('&');                            // Write (not WriteLine) = no line break after it
+    Console.ResetColor();                          // back to the normal colour
+
+
+    // ===== 6. DEBUG INFO =====
+    // Move the cursor below the map so this text doesn't print on top of it.
+    // lines.Length = number of rows, so this is the first row under the map.
+    // This is like a dump() in Laravel; we'll delete it once movement works.
+    Console.SetCursorPosition(0, lines.Length);
+    Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
+
+    ConsoleKeyInfo keyInfo = Console.ReadKey(true); // wait for the player to press a key; true = don't show the key in the console
+
+    int newX = catX; // start with the cat's current position
+    int newY = catY;
+
+    switch (keyInfo.Key) // check which key the player pressed
+    {
+        case ConsoleKey.W: // W = up
+        case ConsoleKey.UpArrow:
+            newY--; // move the cat up one row
+            break;
+
+        case ConsoleKey.S: // S = down
+        case ConsoleKey.DownArrow:
+            newY++; // move the cat down one row
+            break;
+
+        case ConsoleKey.A: // A = left
+        case ConsoleKey.LeftArrow:
+            newX--; // move the cat left one column
+            break;
+
+        case ConsoleKey.D: // D = right
+        case ConsoleKey.RightArrow:
+            newX++; // move the cat right one column
+            break;
+        case ConsoleKey.Escape: // Escape = quit
+            return; // exit the Main() method, which ends the program
+    }
+    if (lines[newY][newX] != '#')
+    {
+        catY = newY;
+        catX = newX;
+    }
 }
-
-
-// ===== 5. DRAW THE CAT =====
-// Move the text cursor to the cat's position. Careful: it's (x, y),
-// the opposite order from lines[y][x].
-Console.SetCursorPosition(catX, catY);
-Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
-Console.Write('&');                            // Write (not WriteLine) = no line break after it
-Console.ResetColor();                          // back to the normal colour
-
-
-// ===== 6. DEBUG INFO =====
-// Move the cursor below the map so this text doesn't print on top of it.
-// lines.Length = number of rows, so this is the first row under the map.
-// This is like a dump() in Laravel; we'll delete it once movement works.
-Console.SetCursorPosition(0, lines.Length);
-Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
