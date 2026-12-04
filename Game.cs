@@ -7,6 +7,12 @@ public class Game
     private readonly Cat _cat;
     private int _score;
 
+    private readonly Dictionary<char, Item> _items = new Dictionary<char, Item>
+    {
+        { 'v', new Item("vase", 'v', 30, 25) },
+        { 'p', new Item("pencil", 'p', 5, 1) },
+    };
+
     public Game(Map map)
     {
         _map = map;
@@ -48,9 +54,9 @@ public class Game
                 _cat.Y = newY;
                 _cat.X = newX;
 
-                if (targetTile == 'v' || targetTile == 'b')
+                if (_items.TryGetValue(targetTile, out Item? item))
                 {
-                    _score++;
+                    _score += item.Points;
                     _map.ClearTile(newX, newY);
                 }
             }

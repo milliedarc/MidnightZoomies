@@ -48,7 +48,7 @@ public class Map
         {
             '#' => false,
             'v' => true,
-            'b' => true,
+            'p' => true,
             ' ' => true,
             'z' => true, // on purpose for now; might wake the human later
             _ => false,
