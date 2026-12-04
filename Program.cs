@@ -1,43 +1,21 @@
 ﻿// ===== 1. LOAD THE LEVEL =====
-// Read the level file into an array of strings, one string per line of the file.
-// Like PHP's file('Levels/level1.txt', FILE_IGNORE_NEW_LINES).
 // The path is relative to bin/Debug/net10.0/, which is why the .csproj copies the file there.
-string[] lines = File.ReadAllLines("Levels/level1.txt");
-
+string[] lines = LoadMap("Levels/level1.txt");
 
 // ===== 2. FIND THE CAT'S START POSITION =====
-// These hold the RESULT of the search. They're declared out here (not inside the loops)
-// so they still exist after the loops finish (scope).
-int catX = 0; // column (left to right)
-int catY = 0; // row (top to bottom)
-
-// Check every square of the map: the outer loop goes down the rows (y),
-// the inner loop goes across the characters in that row (x).
-for (int y = 0; y < lines.Length; y++)
-{
-    for (int x = 0; x < lines[y].Length; x++)
-    {
-        char tile = lines[y][x];
-        // lines[y] is one row (a string); lines[y][x] is one character in it (a char).
-        // A char uses single quotes: '&'. A string would be double quotes: "&".
-        if (tile == '&')
-        {
-            // Found the start marker: remember where it is.
-            catX = x;
-            catY = y;
-        }
-    }
-}
-
+// FindCat returns a tuple (two values in one); this line unpacks it into two variables
+// (deconstruction), like PHP's [$catX, $catY] = findCat($lines);
+(int catX, int catY) = FindCat(lines);
 
 // ===== 3. REMOVE THE MARKER FROM THE MAP =====
 // The '&' in the file only marks where the cat STARTS. We replace it with floor (' ')
-// so the map is just walls/items, and we draw the cat separately on top (step 5).
+// so the map is just walls/items, and we draw the cat separately on top.
 // Strings can't be edited in place (they're immutable), so .Replace() makes a NEW
 // string and we put it back into the array at the cat's row.
 lines[catY] = lines[catY].Replace('&', ' ');
 
-Console.Clear(); // clear the console so we can draw the map fresh
+// ===== 4. GAME LOOP =====
+Console.Clear(); // clear the console once, before the loop
 Console.CursorVisible = false; // hide the text cursor so it doesn't flicker on top of the cat
 
 while (true)
@@ -48,33 +26,14 @@ while (true)
 
     ConsoleKeyInfo keyInfo = Console.ReadKey(true); // wait for the player to press a key; true = don't show the key in the console
 
-    int newX = catX; // start with the cat's current position
-    int newY = catY;
-
-    switch (keyInfo.Key) // check which key the player pressed
+    if (keyInfo.Key == ConsoleKey.Escape) // if the player pressed Esc, exit the game
     {
-        case ConsoleKey.W: // W = up
-        case ConsoleKey.UpArrow:
-            newY--; // move the cat up one row
-            break;
-
-        case ConsoleKey.S: // S = down
-        case ConsoleKey.DownArrow:
-            newY++; // move the cat down one row
-            break;
-
-        case ConsoleKey.A: // A = left
-        case ConsoleKey.LeftArrow:
-            newX--; // move the cat left one column
-            break;
-
-        case ConsoleKey.D: // D = right
-        case ConsoleKey.RightArrow:
-            newX++; // move the cat right one column
-            break;
-        case ConsoleKey.Escape: // Escape = quit
-            return; // exit the Main() method, which ends the program
+        return;
     }
+
+    (int dx, int dy) = GetDirection(keyInfo.Key); // get the direction to move based on the key pressed
+    int newX = catX + dx; // where the cat wants to go = where it is now + the direction
+    int newY = catY + dy;
 
     char targetTile = lines[newY][newX]; // what is in the square the cat is trying to move into?
 
@@ -83,6 +42,36 @@ while (true)
         catY = newY;
         catX = newX;
     }
+}
+
+
+// ===== METHODS =====
+
+// Read the level file into an array of strings, one per line.
+// Like PHP's file($path, FILE_IGNORE_NEW_LINES).
+static string[] LoadMap(string path)
+{
+    return File.ReadAllLines(path);
+}
+
+// Search every square for the '&' start marker and return its position as a tuple.
+static (int X, int Y) FindCat(string[] lines)
+{
+    // The outer loop goes down the rows (y), the inner loop goes across the characters (x).
+    for (int y = 0; y < lines.Length; y++)
+    {
+        for (int x = 0; x < lines[y].Length; x++)
+        {
+            char tile = lines[y][x]; // lines[y] is one row (a string); [x] is one character in it (a char)
+            if (tile == '&')
+            {
+                return (x, y); // found it: hand back the position and leave the method right away
+            }
+        }
+    }
+
+    // We only get here if the loops finished without finding the cat.
+    throw new Exception("No cat start marker '&' found in the level file.");
 }
 
 static void DrawMap(string[] lines)
@@ -97,7 +86,7 @@ static void DrawMap(string[] lines)
 
 static void DrawCat(int catX, int catY)
 {
-    Console.SetCursorPosition(catX, catY);
+    Console.SetCursorPosition(catX, catY); // careful: (x, y), the opposite order from lines[y][x]
     Console.ForegroundColor = ConsoleColor.Yellow; // colour for whatever we write next (ConsoleColor is an enum)
     Console.Write('&');                            // Write (not WriteLine) = no line break after it
     Console.ResetColor();                          // back to the normal colour
@@ -111,7 +100,29 @@ static void DrawStatus(int catX, int catY, int row)
     Console.WriteLine($"Cat position: ({catX}, {catY})"); // $"..." lets you put {variables} inside the text
 }
 
+// Can the cat step onto this tile? (Named positively so `if (IsWalkable(...))` reads naturally.)
 static bool IsWalkable(char tile)
 {
     return tile != '#';
+}
+
+static (int DX, int DY) GetDirection(ConsoleKey key)
+{
+    switch (key)
+    {
+        case ConsoleKey.W:
+        case ConsoleKey.UpArrow:
+            return (0, -1);
+        case ConsoleKey.S:
+        case ConsoleKey.DownArrow:
+            return (0, 1);
+        case ConsoleKey.A:
+        case ConsoleKey.LeftArrow:
+            return (-1, 0);
+        case ConsoleKey.D:
+        case ConsoleKey.RightArrow:
+            return (1, 0);
+        default:
+            return (0, 0);
+    }
 }
